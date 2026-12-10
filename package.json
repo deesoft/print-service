@@ -1,0 +1,24 @@
+{
+  "name": "print-service",
+  "version": "1.0.0",
+  "description": "Dot matrix printer web service",
+  "keywords": [
+    "printer",
+    "dot",
+    "matrix"
+  ],
+  "homepage": "https://github.com/deesoft/print-service#readme",
+  "bugs": {
+    "url": "https://github.com/deesoft/print-service/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deesoft/print-service.git"
+  },
+  "author": "Misbahul D Munir",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}
