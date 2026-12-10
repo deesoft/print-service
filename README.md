@@ -5,6 +5,13 @@ Install pm2
 > npm install -g pm2
 ```
 
+Clone atau download repo ini
+```
+> git clone https://github.com/deesoft/print-service.git
+> cd print-service
+> npm ci
+```
+
 Kemudian jalankan
 ```
 > pm2 start index.js --name "print-service"

@@ -2,6 +2,8 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { exec } = require('child_process');
+const { getAllPrinters, getPrinterByName } = require('@printers/printers');
+
 
 const runtimePath = path.join(__dirname, '../runtime');
 const CONFIG_DEFAULT_PRINTER_SHARE = path.join(runtimePath, 'default_printer_share.txt');
@@ -51,43 +53,22 @@ const server = http.createServer(async (req, res) => {
 
     // 2. Endpoint GET /printers -> List nama printer Windows
     if (req.method === 'GET' && req.url === '/printers') {
-        const command = 'powershell -Command "Get-Printer | Select-Object Name, PortName, DriverName, Shared, ShareName | ConvertTo-Json"';
-
-        exec(command, (error, stdout) => {
-            if (error) {
-                return sendJSON(res, 500, { status: 'error', message: error.message });
-            }
-            try {
-                const rawData = JSON.parse(stdout || '[]');
-                const printers = Array.isArray(rawData) ? rawData : [rawData];
-                return sendJSON(res, 200, { status: 'success', printers });
-            } catch (e) {
-                return sendJSON(res, 500, { status: 'error', message: 'Gagal parsing data printer' });
-            }
-        });
-        return;
+        const printers = await getAllPrinters();
+        return sendJSON(res, 200, { status: 'success', printers: printers });
     }
 
     if (req.method === 'GET' && req.url === '/status') {
         const shareName = defaultPrinterShare();
-        if(!shareName) {
+        if (!shareName) {
             return sendJSON(res, 500, { status: 'error', message: `Default printer share belum diatur. Silakan atur di http://localhost:${PORT}/set-default-printer` });
         }
-        const command = `powershell -Command "Get-Printer -Name '${shareName}' | Select-Object Name, PrinterStatus | ConvertTo-Json"`;
-
-        exec(command, (error, stdout) => {
-            if (error) {
-                return sendJSON(res, 500, { status: 'error', message: error.message });
-            }
-            try {
-                const rawData = JSON.parse(stdout || '{}');
-                return sendJSON(res, 200, { status: 'success', printerStatus: rawData });
-            } catch (e) {
-                return sendJSON(res, 500, { status: 'error', message: 'Gagal parsing data status printer' });
-            }
-        });
-        return;
+        const printer = await getPrinterByName(shareName);
+        if (!printer) {
+            return sendJSON(res, 404, { status: 'error', message: `Printer dengan share name '${shareName}' tidak ditemukan.` });
+        }
+        return sendJSON(res, 200, { status: 'success', printerStatus: printer });
     }
+
     if (req.method === 'POST' && req.url === '/set-default-printer') {
         let body = await parseBody(req).catch(err => {
             return sendJSON(res, 400, { status: 'error', message: 'Gagal membaca body request' });
@@ -101,22 +82,23 @@ const server = http.createServer(async (req, res) => {
             return sendJSON(res, 400, { status: 'error', message: 'Gagal membaca body request' });
         });
         const shareName = defaultPrinterShare();
-        if(!shareName) {
+        if (!shareName) {
             return sendJSON(res, 500, { status: 'error', message: `Default printer share belum diatur. Silakan atur di http://localhost:${PORT}/set-default-printer` });
         }
-        const targetPrinter = `\\\\localhost\\${shareName}`;
-        const tempFile = path.join(runtimeDir, `print_${Date.now()}.txt`);
-        fs.writeFileSync(tempFile, rawText, 'binary');
+        const printer = await getPrinterByName(shareName);
+        if (!printer) {
+            return sendJSON(res, 404, { status: 'error', message: `Printer dengan share name '${shareName}' tidak ditemukan.` });
+        }
+        const rawBytes = Buffer.from(rawText, 'latin1');
+        const jobId = await printer.printBytes(rawBytes, {
+            jobName: `Print-Service-${Date.now()}`
+        });
 
-        exec(`copy /b "${tempFile}" "${targetPrinter}"`, (error) => {
-            if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
-
-            if (error) {
-                return sendJSON(res, 500, { status: 'error', message: error.message });
-            }
-            return sendJSON(res, 200, { status: 'success', message: 'Berhasil dikirim ke printer' });
-        });        
-        return;
+        return sendJSON(res, 200, {
+            status: 'success',
+            message: 'Berhasil dikirim ke printer',
+            jobId: jobId
+        });
     }
 
     if (req.method === 'POST' && req.url === '/prints') {
@@ -124,30 +106,28 @@ const server = http.createServer(async (req, res) => {
             return sendJSON(res, 400, { status: 'error', message: 'Gagal membaca body request' });
         });
         const shareName = defaultPrinterShare();
-        if(!shareName) {
+        if (!shareName) {
             return sendJSON(res, 500, { status: 'error', message: `Default printer share belum diatur. Silakan atur di http://localhost:${PORT}/set-default-printer` });
         }
-        const targetPrinter = `\\\\localhost\\${shareName}`;
+        const printer = await getPrinterByName(shareName);
+        if (!printer) {
+            return sendJSON(res, 404, { status: 'error', message: `Printer dengan share name '${shareName}' tidak ditemukan.` });
+        }
+
         if (!Array.isArray(rawTexts)) {
             return sendJSON(res, 400, { status: 'error', message: 'Body request harus berupa array' });
         }
         for (let i = 0; i < rawTexts.length; i++) {
             const rawText = atob(rawTexts[i]);
-            const tempFile = path.join(runtimeDir, `print_${Date.now()}_${i}.txt`);
-            fs.writeFileSync(tempFile, rawText, 'binary');
-
-            exec(`copy /b "${tempFile}" "${targetPrinter}"`, (error) => {
-                if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
-
-                if (error) {
-                    return sendJSON(res, 500, { status: 'error', message: error.message });
-                }
-                if (i === rawTexts.length - 1) {
-                    return sendJSON(res, 200, { status: 'success', message: 'Berhasil dikirim ke printer' });
-                }
+            const rawBytes = Buffer.from(rawText, 'latin1');
+            printer.printBytes(rawBytes, {
+                jobName: `Print-Service-${Date.now()}-${i}`
             });
         }
-        return;
+        return sendJSON(res, 200, {
+            status: 'success',
+            message: 'Berhasil dikirim ke printer',
+        });
     }
 
     if (req.method === 'POST' && req.url === '/print-raw') {
@@ -155,22 +135,23 @@ const server = http.createServer(async (req, res) => {
             return sendJSON(res, 400, { status: 'error', message: 'Gagal membaca body request' });
         });
         const shareName = defaultPrinterShare();
-        if(!shareName) {
+        if (!shareName) {
             return sendJSON(res, 500, { status: 'error', message: `Default printer share belum diatur. Silakan atur di http://localhost:${PORT}/set-default-printer` });
         }
-        const targetPrinter = `\\\\localhost\\${shareName}`;
-        const tempFile = path.join(runtimeDir, `print_${Date.now()}.txt`);
-        fs.writeFileSync(tempFile, rawText, 'binary');
+        const printer = await getPrinterByName(shareName);
+        if (!printer) {
+            return sendJSON(res, 404, { status: 'error', message: `Printer dengan share name '${shareName}' tidak ditemukan.` });
+        }
+        const rawBytes = Buffer.from(rawText, 'latin1');
+        const jobId = await printer.printBytes(rawBytes, {
+            jobName: `Print-Service-${Date.now()}`
+        });
 
-        exec(`copy /b "${tempFile}" "${targetPrinter}"`, (error) => {
-            if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
-
-            if (error) {
-                return sendJSON(res, 500, { status: 'error', message: error.message });
-            }
-            return sendJSON(res, 200, { status: 'success', message: 'Berhasil dikirim ke printer' });
-        });        
-        return;
+        return sendJSON(res, 200, {
+            status: 'success',
+            message: 'Berhasil dikirim ke printer',
+            jobId: jobId
+        });
     }
 
     if (req.method === 'POST' && req.url === '/prints-raw') {
@@ -178,30 +159,27 @@ const server = http.createServer(async (req, res) => {
             return sendJSON(res, 400, { status: 'error', message: 'Gagal membaca body request' });
         });
         const shareName = defaultPrinterShare();
-        if(!shareName) {
+        if (!shareName) {
             return sendJSON(res, 500, { status: 'error', message: `Default printer share belum diatur. Silakan atur di http://localhost:${PORT}/set-default-printer` });
         }
-        const targetPrinter = `\\\\localhost\\${shareName}`;
+        const printer = await getPrinterByName(shareName);
+        if (!printer) {
+            return sendJSON(res, 404, { status: 'error', message: `Printer dengan share name '${shareName}' tidak ditemukan.` });
+        }
+
         if (!Array.isArray(rawTexts)) {
             return sendJSON(res, 400, { status: 'error', message: 'Body request harus berupa array' });
         }
         for (let i = 0; i < rawTexts.length; i++) {
-            const rawText = rawTexts[i];
-            const tempFile = path.join(runtimeDir, `print_${Date.now()}_${i}.txt`);
-            fs.writeFileSync(tempFile, rawText, 'binary');
-
-            exec(`copy /b "${tempFile}" "${targetPrinter}"`, (error) => {
-                if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
-
-                if (error) {
-                    return sendJSON(res, 500, { status: 'error', message: error.message });
-                }
-                if (i === rawTexts.length - 1) {
-                    return sendJSON(res, 200, { status: 'success', message: 'Berhasil dikirim ke printer' });
-                }
+            const rawBytes = Buffer.from(rawTexts[i], 'latin1');
+            printer.printBytes(rawBytes, {
+                jobName: `Print-Service-${Date.now()}-${i}`
             });
         }
-        return;
+        return sendJSON(res, 200, {
+            status: 'success',
+            message: 'Berhasil dikirim ke printer',
+        });
     }
 
     // 4. Jika URL tidak ditemukan (404)
