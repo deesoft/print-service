@@ -54,7 +54,7 @@ const server = http.createServer(async (req, res) => {
     // 2. Endpoint GET /printers -> List nama printer Windows
     if (req.method === 'GET' && req.url === '/printers') {
         const printers = await getAllPrinters();
-        return sendJSON(res, 200, { status: 'success', printers: printers });
+        return sendJSON(res, 200, { status: 'success', printers: printers.map(p => ({ name: p.name, driverName: p.driverName, portName: p.portName })) });
     }
 
     if (req.method === 'GET' && req.url === '/status') {
@@ -66,7 +66,7 @@ const server = http.createServer(async (req, res) => {
         if (!printer) {
             return sendJSON(res, 404, { status: 'error', message: `Printer dengan share name '${shareName}' tidak ditemukan.` });
         }
-        return sendJSON(res, 200, { status: 'success', printerStatus: printer });
+        return sendJSON(res, 200, { status: 'success', defaultPrinter: shareName, printerStatus: printer });
     }
 
     if (req.method === 'POST' && req.url === '/set-default-printer') {
