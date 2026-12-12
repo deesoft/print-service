@@ -2,6 +2,7 @@ const {Server} = require("socket.io");
 const {setDefaultPrinter, getDefaultPrinter} = require("./config");
 const {getAllJobs} = require("./printQueue");
 const {getAllPrinters} = require("@printers/printers");
+const eventEmitter = require('./emiter');
 
 function startSocketServer(httpServer) {
     const io = new Server(httpServer, {
@@ -19,6 +20,10 @@ function startSocketServer(httpServer) {
         });
         socket.emit("initial-jobs", getAllJobs());
         socket.emit("default-printer-changed", getDefaultPrinter());
+    });
+    
+    eventEmitter.on('base:event', (event, job) => {
+        io.volatile.emit(event, job);
     });
 
     return io;

@@ -5,7 +5,6 @@ const { createServer } = require("http");
 const { getDefaultPrinter, setDefaultPrinter } = require("./config");
 const { startSocketServer } = require("./socket");
 const {enqueuePrintJob} = require("./printQueue");
-const eventEmitter = require('./emiter');
 
 const path = require('path');
 const PORT = 3005; // Port standar untuk print service lokal
@@ -13,15 +12,6 @@ const PORT = 3005; // Port standar untuk print service lokal
 const app = express();
 const http = createServer(app);
 const io = startSocketServer(http);
-
-eventEmitter.on('base:event', (event, job) => {
-    if (event === 'jobCompleted') {
-        io.volatile.emit('print-job-completed', job);
-    }
-    if (event === 'jobFailed') {
-        io.volatile.emit('print-job-failed', job);
-    }
-});
 
 // Izinkan request dari aplikasi web lokal maupun domain lain
 app.use(cors());
