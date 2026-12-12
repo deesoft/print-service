@@ -63,13 +63,12 @@ async function processQueue() {
                 throw new Error(`Printer "${job.printerName}" tidak ditemukan.`);
             }
 
-            const rawBuffer = Buffer.from(content, 'binary');
-
             // Bungkus pemanggilan native agar tidak memblokir event loop utama
             const result = await new Promise((resolve, reject) => {
                 setImmediate(() => {
                     try {
-                        const res = printer.printRaw(rawBuffer, { jobName: job.jobName });
+                        const rawBuffer = Buffer.from(content, 'binary');
+                        const res = printer.printBytes(rawBuffer, {jobName: job.jobName});
                         resolve(res);
                     } catch (err) {
                         reject(err);
