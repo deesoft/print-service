@@ -1,5 +1,61 @@
 const { createApp, ref, onMounted, reactive, computed } = Vue;
 
+const htmlTemplate = `<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    @page { size: A4; margin: 15mm; }
+    body { font-family: Arial, sans-serif; font-size: 12px; color: #222; }
+    .header { display: flex; justify-content: space-between; border-bottom: 2px solid #333; padding-bottom: 8px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    th, td { border: 1px solid #ccc; padding: 8px; }
+    th { background: #f1f5f9; text-align: left; }
+    .right { text-align: right; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h2 style="margin:0;">TOKO CAK MUNIR</h2>
+      <small>Jl. Bukit Damai No. 123, Gresik</small>
+    </div>
+    <div class="right">
+      <strong>INVOICE #INV-${moment().format('YYYYMMDD')}-001</strong><br>
+      <small>Tanggal: ${moment().format('DD/MM/YYYY HH:mm')}</small>
+    </div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Nama Barang</th>
+        <th class="right">Qty</th>
+        <th class="right">Harga</th>
+        <th class="right">Subtotal</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Kertas HVS A4 80gr</td>
+        <td class="right">5</td>
+        <td class="right">Rp 55.000</td>
+        <td class="right">Rp 275.000</td>
+      </tr>
+      <tr>
+        <td>Tinta Printer Black 100ml</td>
+        <td class="right">2</td>
+        <td class="right">Rp 45.000</td>
+        <td class="right">Rp 90.000</td>
+      </tr>
+    </tbody>
+    <tfoot>
+      <tr>
+        <th colspan="3" class="right">GRAND TOTAL</th>
+        <th class="right">Rp 365.000</th>
+      </tr>
+    </tfoot>
+  </table>
+</body>
+</html>`;
 function buildTestPrintContent() {
     const ESC = '\x1B';
     const RESET = `${ESC}@`;
@@ -97,14 +153,13 @@ createApp({
         socket.on('default-printer-changed', data => {
             defaultPrinter.value = data;
         });
-
-        const EVENTS = ['jobCompleted', 'jobFailed', 'jobQueued', 'jobPrinting'];
-        EVENTS.forEach(event => {
-            socket.on(event, job => {
+        socket.on('print:event', (event, job) => {
+            if (event === 'jobCleared') {
+                jobsMap.delete(job.jobId);
+            } else if(job && job.jobId) {
                 jobsMap.set(job.jobId, job);
-            });
+            }
         });
-        socket.on('jobCleared', job => jobsMap.delete(job.jobId));
 
         // Simpan default printer
         const defaultPrinterChanged = () => {
@@ -113,8 +168,8 @@ createApp({
             }
         };
 
-        const testPrint = async () => {
-            const jobName = `Test-Print-${moment().format('YYYYMMDD-HHmmss')}`;
+        const testRawPrint = async () => {
+            const jobName = `Raw-Print-${moment().format('YYYYMMDD-HHmmss')}`;
             try {
                 const response = await fetch('/print', {
                     method: 'POST',
@@ -136,13 +191,38 @@ createApp({
             }
         };
 
+        const testHtmlPrint = async () => {
+            const jobName = `HTML-Print-${moment().format('YYYYMMDD-HHmmss')}`;
+            try {
+                const response = await fetch('/print', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        content: htmlTemplate,
+                        type: 'html',
+                        jobName
+                    })
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    addAlert(`Perintah cetak berhasil dikirim ke antrean printer. Job ID: ${result.job.jobId}`, 'success');
+                } else {
+                    addAlert(`Gagal mencetak dokumen: ${result.message}`, 'danger');
+                }
+            } catch (error) {
+                addAlert(`Terjadi kesalahan saat mengirim perintah cetak: ${error.message}`, 'danger');
+            }
+        };
+
         return {
             printers,
             defaultPrinter,
             jobList,
             alerts,
             defaultPrinterChanged,
-            testPrint,
+            testRawPrint,
+            testHtmlPrint
         };
     }
 }).mount('#app');

@@ -22,8 +22,9 @@ function startSocketServer(httpServer) {
         socket.emit("default-printer-changed", getDefaultPrinter());
     });
     
-    eventEmitter.on('base:event', (event, job) => {
+    eventEmitter.on('print:event', (event, job) => {
         io.volatile.emit(event, job);
+        io.volatile.emit('print:event', event, job);
     });
 
     return io;

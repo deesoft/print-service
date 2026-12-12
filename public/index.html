@@ -1,63 +1,93 @@
 <!doctype html>
 <html lang="en">
-    <head>
-        <!-- Required meta tags -->
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 
-        <!-- Bootstrap CSS -->
-        <link rel="stylesheet" href="/assets/bootstrap/css/bootstrap.min.css">
-        <style>
-            .container {
-                max-width: 640px;
-                margin-left: auto;
-                margin-right: auto;
-            }
-        </style>
+<head>
+    <!-- Required meta tags -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 
-        <script src="/assets/vue.global.prod.js"></script>
-        <script src="/assets/socket.io.js"></script>
-        <script src="/assets/moment.js"></script>
-        <title>Printer Service</title>
-    </head>
-    <body>
-        <div class="container" id="app">
-            <h2>Printer Service</h2>
-            <div v-for="alert in alerts" :key="alert.message" :class="`alert alert-${alert.type}`" role="alert">
-                {{ alert.message }}
-            </div>
-            <div class="row">
-                <div class="col-sm-12">
-                    <div class="form-group row">
-                        <label for="printer" class="col-sm-4 col-form-label">Default Printer</label>
-                        <div class="col-sm-8">
-                            <select class="form-control" id="printer" v-model="defaultPrinter" @change="defaultPrinterChanged">
-                                <option v-for="printer in printers" :key="printer.name" :value="printer.name">
-                                    {{ printer.name }}
-                                </option>
-                            </select>
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="/assets/bootstrap/css/bootstrap.min.css">
+    <style>
+        .containerX {
+            max-width: 640px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+    </style>
+
+    <script src="/assets/vue.global.prod.js"></script>
+    <script src="/assets/socket.io.js"></script>
+    <script src="/assets/moment.js"></script>
+    <title>Printer Service</title>
+</head>
+
+<body>
+    <div class="container" id="app">
+        <h2>Printer Service</h2>
+        <div v-for="alert in alerts" :key="alert.message" :class="`alert alert-${alert.type}`" role="alert">
+            {{ alert.message }}
+        </div>
+        <div class="row">
+            <div class="col-sm-12">
+                <div class="card">
+                    <div class="card-header">
+                        Settings
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 col-sm-12">
+                                <div class="form-group row">
+                                    <label for="printer" class="col-sm-4 col-form-label">Default Printer</label>
+                                    <div class="col-sm-8">
+                                        <select class="form-control" id="printer" v-model="defaultPrinter"
+                                            @change="defaultPrinterChanged">
+                                            <option v-for="printer in printers" :key="printer.name"
+                                                :value="printer.name">
+                                                {{ printer.name }}
+                                            </option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 col-sm-12">
+                                <button class="btn btn-primary" @click="testRawPrint">Test Raw Print</button>
+                                <button class="btn btn-primary" @click="testHtmlPrint">Test HTML Print</button>
+                            </div>
                         </div>
                     </div>
-                    <div class="form-group row">
-                        <label class="col-sm-4 col-form-label"></label>
-                        <div class="col-sm-8">
-                            <button class="btn btn-primary" @click="testPrint">Test Print</button>
-                        </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        Printer Jobs
                     </div>
-                    <div class="form-group">
-                        <label>Printer Jobs</label>
-                        <div class="border p-2" style="height: 400px; overflow-y: auto; white-space: pre-wrap; background-color: #f8f9fa;">
-                            <ul>
-                                <li v-for="job in jobList" :key="job.id">
-                                    {{job.updatedAt}}=> {{ job.name }} <span :class="`badge badge-${job.color}`">{{ job.status.toUpperCase() }}</span>
-                                    <div v-if="job.error" class="text-danger">{{ job.error }}</div>
-                                </li>
-                            </ul>
-                        </div>
+                    <div class="card-body">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Name</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Updated At</th>
+                                    <th scope="col">Error</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="job in jobList" :key="job.jobId">
+                                    <td>{{ job.name }}</td>
+                                    <td><span :class="`badge badge-${job.color}`">{{ job.status.toUpperCase() }}</span>
+                                    </td>
+                                    <td>{{ job.updatedAt }}</td>
+                                    <td v-if="job.error" class="text-danger">{{ job.error }}</td>
+                                    <td v-else>-</td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
         </div>
-        <script src="/app.js"></script>
-    </body>
+    </div>
+    <script src="/app.js"></script>
+</body>
+
 </html>
