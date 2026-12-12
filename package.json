@@ -1,7 +1,7 @@
 {
   "name": "print-service",
   "version": "1.0.0",
-  "description": "Dot matrix printer web service",
+  "description": "Printer web service",
   "keywords": [
     "printer",
     "dot",
@@ -23,8 +23,8 @@
     "serve": "node serve.js"
   },
   "build": {
-    "appId": "com.mdmunir.printservice",
-    "productName": "DotMatrix Print Service",
+    "appId": "com.deesoft.printservice",
+    "productName": "Print Service",
     "win": {
       "target": "nsis",
       "icon": "icon.png"
