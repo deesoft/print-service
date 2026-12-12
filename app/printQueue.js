@@ -58,7 +58,7 @@ async function processQueue() {
         eventEmitter.emit('base:event', 'jobPrinting', job);
 
         try {
-            const printer = getPrinterByName(job.printerName);
+            const printer = await getPrinterByName(job.printerName);
             if (!printer) {
                 throw new Error(`Printer "${job.printerName}" tidak ditemukan.`);
             }

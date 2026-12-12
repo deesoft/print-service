@@ -49,8 +49,8 @@
                         <div class="border p-2" style="height: 400px; overflow-y: auto; white-space: pre-wrap; background-color: #f8f9fa;">
                             <ul>
                                 <li v-for="job in jobList" :key="job.id">
-                                    <span :class="`badge badge-${job.color}`">{{ job.status.toUpperCase() }} {{job.updatedAt}}</span>: {{ job.name }}
-                                    <div v-if="job.error" class="text-danger">({{ job.error }})</div>
+                                    {{job.updatedAt}} :{{ job.name }} <span :class="`badge badge-${job.color}`">{{ job.status.toUpperCase() }}</span>
+                                    <div v-if="job.error" class="text-danger">{{ job.error }}</div>
                                 </li>
                             </ul>
                         </div>
