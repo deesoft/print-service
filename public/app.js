@@ -114,8 +114,7 @@ createApp({
         };
 
         const testPrint = async () => {
-            const jobName = `Test-Print-${moment().format('YYYYMMDD-HHmm')}`;
-
+            const jobName = `Test-Print-${moment().format('YYYYMMDD-HHmmss')}`;
             try {
                 const response = await fetch('/print', {
                     method: 'POST',
