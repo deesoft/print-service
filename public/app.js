@@ -101,11 +101,10 @@ createApp({
         const EVENTS = ['jobCompleted', 'jobFailed', 'jobQueued', 'jobPrinting'];
         EVENTS.forEach(event => {
             socket.on(event, job => {
-                console.log(`Received event: ${event} for job ID: ${job.id}`);
-                jobsMap.set(job.id, job);
+                jobsMap.set(job.jobId, job);
             });
         });
-        socket.on('jobCleared', job => jobsMap.delete(job.id));
+        socket.on('jobCleared', job => jobsMap.delete(job.jobId));
 
         // Simpan default printer
         const defaultPrinterChanged = () => {
