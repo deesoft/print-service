@@ -26,7 +26,7 @@ function enqueuePrintJob({ printerName, content, jobName }) {
     const job = {
         jobId,
         printerName,
-        jobName: jobName || `DotMatrix Job #${jobId.slice(0, 6)}`,
+        jobName: jobName || `Service print #${jobId.slice(0, 6)}`,
         status: 'queued', // 'queued' | 'printing' | 'completed' | 'failed'
         spoolerJobId: null,
         error: null,
