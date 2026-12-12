@@ -25,6 +25,7 @@ function startSocketServer(httpServer) {
     eventEmitter.on('print:event', (event, job) => {
         io.volatile.emit(event, job);
         io.volatile.emit('print:event', event, job);
+        console.log(`Emitted event: ${event}, Job ID: ${job.jobId}, Status: ${job.status}`);
     });
 
     return io;
