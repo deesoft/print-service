@@ -87,7 +87,7 @@ createApp({
 
         socket.on('initial-jobs', (jobs) => {
             jobs.forEach(job => {
-                jobsMap.set(job.id, job);
+                jobsMap.set(job.jobId, job);
             });
         });
 
@@ -128,7 +128,7 @@ createApp({
 
                 const result = await response.json();
                 if (result.success) {
-                    addAlert(`Perintah cetak berhasil dikirim ke antrean printer. Job ID: ${result.job.id}`, 'success');
+                    addAlert(`Perintah cetak berhasil dikirim ke antrean printer. Job ID: ${result.job.jobId}`, 'success');
                 } else {
                     addAlert(`Gagal mencetak dokumen: ${result.message}`, 'danger');
                 }
