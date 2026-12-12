@@ -41,7 +41,7 @@ function printHtmlSilent({ html, printerName, printOptions = {} }) {
                     deviceName: printerName,
                     printBackground: true, // Cetak warna background & border CSS
                     margins: { marginType: 'default' },
-                    ...printOptions
+                    ...(printOptions || {})
                 };
 
                 printWin.webContents.print(defaultElectronPrintOptions, (success, failureReason) => {

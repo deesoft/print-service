@@ -52,7 +52,7 @@ app.get('/printers', async (req, res) => {
 // 2. POST /print - Mencetak Raw Text / ESC/P ke Printer Dot Matrix
 app.post('/print', async (req, res) => {
     try {
-        const { printerName, content, jobName } = req.body;
+        const { printerName, content, jobName, type, printOptions } = req.body;
         if (!content) {
             return res.status(400).json({
                 success: false,
@@ -74,7 +74,7 @@ app.post('/print', async (req, res) => {
                 message: `Printer "${_printerName}" tidak ditemukan.`
             });
         }
-        const result = enqueuePrintJob({ printerName: _printerName, content, jobName });
+        const result = enqueuePrintJob({ printerName: _printerName, content, jobName, type: type || 'raw', printOptions: printOptions || {} });
 
         res.json({
             success: true,
