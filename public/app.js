@@ -154,6 +154,7 @@ createApp({
             defaultPrinter.value = data;
         });
         socket.on('print:event', (event, job) => {
+            console.log(`Event: ${event}, Job ID: ${job.jobId}, Status: ${job.status}`);
             if (event === 'jobCleared') {
                 jobsMap.delete(job.jobId);
             } else if(job && job.jobId) {
