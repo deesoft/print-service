@@ -153,18 +153,10 @@ createApp({
         socket.on('default-printer-changed', data => {
             defaultPrinter.value = data;
         });
-        socket.on('print:event', (event, job) => {
-            console.log(`Event: ${event}, Job ID: ${job.jobId}, Status: ${job.status}`);
-            if (event === 'jobCleared') {
-                jobsMap.delete(job.jobId);
-            } else if(job && job.jobId) {
-                jobsMap.set(job.jobId, job);
-            }
-        });
+        
         const EVENTS = ['jobQueued', 'jobPrinting', 'jobCompleted', 'jobFailed', 'jobCleared'];
         EVENTS.forEach(event => {
             socket.on(event, (job) => {
-                console.log(`XXX Event: ${event}, Job ID: ${job.jobId}, Status: ${job.status}`);
                 if (event === 'jobCleared') {
                     jobsMap.delete(job.jobId);
                 } else if(job && job.jobId) {
