@@ -1,4 +1,5 @@
 const express = require('express');
+const { app: electronApp } = require('electron');
 const cors = require('cors');
 const { getAllPrinters, getPrinterByName } = require('@printers/printers');
 const { createServer } = require("http");
@@ -7,7 +8,7 @@ const { startSocketServer } = require("./socket");
 const {enqueuePrintJob} = require("./printQueue");
 
 const path = require('path');
-const PORT = 3005; // Port standar untuk print service lokal
+const PORT = 3006; // Port standar untuk print service lokal
 
 const app = express();
 const http = createServer(app);
@@ -18,10 +19,14 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.text({ limit: '10mb' }));
 
-app.use(express.static('public'));
+const publicPath = electronApp && electronApp.isPackaged
+    ? path.join(process.resourcesPath, 'public')
+    : path.join(__dirname, '..', 'public');
+console.log(publicPath);
+app.use(express.static(publicPath));
 app.get('/', (req, res) => {
     res.sendFile('index.html', {
-        root: path.resolve(__dirname, '..', 'public'),
+        root: publicPath,
         headers: {
             'content-type': 'text/html'
         }
