@@ -34,7 +34,13 @@
     ],
     "files": [
       "**/*",
-      "public/**/*"
+      "!public/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "public",
+        "to": "public"
+      }
     ]
   },
   "dependencies": {

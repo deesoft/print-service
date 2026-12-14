@@ -32,7 +32,7 @@ app.whenReady().then(() => {
         { label: 'Keluar', click: () => app.quit() }
     ]);
 
-    tray.setToolTip('Dot Matrix Print Service');
+    tray.setToolTip('Print Service');
     tray.setContextMenu(contextMenu);
 });
 
